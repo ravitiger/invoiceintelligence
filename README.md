@@ -10,7 +10,7 @@ This package is a separate deployment candidate. It does not overwrite or modify
 - Uses ordinary browser downloads for CSV and JSON.
 - Adds basic CSV formula-injection protection.
 - Adds a separate Dashboard view with invoice KPIs, monthly processing trend, supplier spend summary, recent-invoice search and status filter.
-- Adds browser-local activity tracking for extracted and approved invoices; the dashboard reflects activity on that browser only. Open and resolved exceptions are counted separately.
+- Adds browser-local activity tracking for extracted and approved invoices; the dashboard reflects activity on that browser only. Open and resolved exceptions are counted separately. Test
 
 ## Deploy as a separate Vercel project
 1. Create a new Git repository or project directory from this folder. Do not replace your existing production project.
