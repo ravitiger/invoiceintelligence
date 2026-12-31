@@ -176,7 +176,7 @@ button.primary,.btn-primary,.nav-link.active{background:var(--brand-gradient)!im
     <h1>Invoice Intelligence</h1>
     <p>Monitor invoice processing, review exceptions and continue where you left off.</p>
   </section>
-  <div class="dash-actions"><div><h2 class="dash-heading">Dashboard</h2><p class="muted">Your activity on this browser</p></div><button class="btn btn-primary" id="newInvoiceBtn" type="button">＋ Process new invoice</button></div>
+  <div class="dash-actions"><div><h2 class="dash-heading">Dashboard</h2><p class="muted">Illustrative sample activity — process an invoice to add your own</p></div><button class="btn btn-primary" id="newInvoiceBtn" type="button">＋ Process new invoice</button></div>
   <section class="kpi-grid" aria-label="Invoice summary">
     <article class="kpi"><span>Total processed</span><strong id="kpiTotal">0</strong><small>Invoices extracted</small></article>
     <article class="kpi"><span>Pending review</span><strong id="kpiPending">0</strong><small>Awaiting approval</small></article>
@@ -193,7 +193,7 @@ button.primary,.btn-primary,.nav-link.active{background:var(--brand-gradient)!im
     <div class="table-tools"><input id="invoiceSearch" type="search" placeholder="Search invoice or supplier…" aria-label="Search invoices"><select id="invoiceStatus" aria-label="Filter by status"><option value="all">All statuses</option><option value="Approved">Approved</option><option value="Pending review">Pending review</option></select></div>
     <div class="table-wrap"><table class="invoice-table"><thead><tr><th>Invoice</th><th>Supplier</th><th>Date</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody id="recentInvoices"><tr><td colspan="6" class="empty-cell">No invoices processed yet. Start with a sample invoice or upload your own.</td></tr></tbody></table></div>
   </section>
-  <p class="foot">Demo workspace: invoice activity is stored only in this browser. It is not a shared team dashboard or a permanent database.</p>
+  <p class="foot">Demo workspace: dashboard starts with illustrative sample activity stored only in this browser. Your processed invoices are also stored locally; this is not a shared team dashboard or permanent database.</p>
 </main>
 
 <main class="wrap process-view" id="processView" hidden>
@@ -258,11 +258,27 @@ button.primary,.btn-primary,.nav-link.active{background:var(--brand-gradient)!im
   const ACTIVITY_KEY = "aw-invoice-intelligence-activity-v1";
   function readActivity(){ try { const v = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
   function writeActivity(items){ try { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(items.slice(0,100))); } catch(e){} }
+  // One-time illustrative dashboard data for first-time demo visitors.
+  function seedDemoActivity(){
+    try {
+      if(localStorage.getItem(ACTIVITY_KEY) !== null) return;
+      const demo = [
+        {key:"demo-jul",invoiceNumber:"VF-2607-014",supplier:"Northstar Office Supply",invoiceDate:"2026-07-08",total:2480.50,currency:"USD",status:"Approved",exceptions:0,openExceptions:0,resolvedExceptions:0,updatedAt:Date.parse("2026-07-08T15:00:00Z")},
+        {key:"demo-aug",invoiceNumber:"VF-2608-021",supplier:"Apex Industrial Parts",invoiceDate:"2026-08-14",total:6840.00,currency:"USD",status:"Approved",exceptions:1,openExceptions:0,resolvedExceptions:1,updatedAt:Date.parse("2026-08-14T15:00:00Z")},
+        {key:"demo-sep",invoiceNumber:"VF-2609-033",supplier:"Metro Freight Services",invoiceDate:"2026-09-11",total:1925.75,currency:"USD",status:"Approved",exceptions:0,openExceptions:0,resolvedExceptions:0,updatedAt:Date.parse("2026-09-11T15:00:00Z")},
+        {key:"demo-oct",invoiceNumber:"VF-2610-047",supplier:"Apex Industrial Parts",invoiceDate:"2026-10-06",total:4320.00,currency:"USD",status:"Pending review",exceptions:1,openExceptions:1,resolvedExceptions:0,updatedAt:Date.parse("2026-10-06T15:00:00Z")},
+        {key:"demo-nov",invoiceNumber:"VF-2611-058",supplier:"Northstar Office Supply",invoiceDate:"2026-11-18",total:3150.25,currency:"USD",status:"Approved",exceptions:1,openExceptions:0,resolvedExceptions:1,updatedAt:Date.parse("2026-11-18T15:00:00Z")},
+        {key:"demo-dec",invoiceNumber:"VF-2612-069",supplier:"Metro Freight Services",invoiceDate:"2026-12-09",total:5275.90,currency:"USD",status:"Pending review",exceptions:2,openExceptions:2,resolvedExceptions:0,updatedAt:Date.parse("2026-12-09T15:00:00Z")}
+      ];
+      localStorage.setItem(ACTIVITY_KEY,JSON.stringify(demo));
+    } catch(e){}
+  }
+  seedDemoActivity();
   function showPage(page){ const dash = page !== "process"; dashboardView.hidden = !dash; processView.hidden = dash; dashboardNav.classList.toggle("active",dash); processNav.classList.toggle("active",!dash); if(dash) renderDashboard(); window.scrollTo({top:0,behavior:"smooth"}); }
   dashboardNav.addEventListener("click",()=>showPage("dashboard")); processNav.addEventListener("click",()=>showPage("process")); document.getElementById("brandHome").addEventListener("click",e=>{e.preventDefault();showPage("dashboard");});
   document.getElementById("newInvoiceBtn").addEventListener("click",()=>showPage("process"));
   document.getElementById("refreshDashboard").addEventListener("click",renderDashboard);
-  function dashboardMoney(v,c){ if(v===null || v===undefined || v==="") return "—"; return (c ? c+" " : "") + Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function dashboardMoney(v,c){ if(v===null || v===undefined || v==="") return "—"; const n=Number(v); if(c==="USD" || !c) return n.toLocaleString("en-US",{style:"currency",currency:"USD"}); try{return n.toLocaleString("en-US",{style:"currency",currency:c});}catch(e){return c+" "+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});} }
   document.getElementById("invoiceSearch").addEventListener("input",renderDashboard);
   document.getElementById("invoiceStatus").addEventListener("change",renderDashboard);
   function renderDashboard(){
@@ -315,23 +331,23 @@ button.primary,.btn-primary,.nav-link.active{background:var(--brand-gradient)!im
 
   // ---------- Sample invoices (synthetic) ----------
   const SAMPLES = [
-    { supplier_name:"Northgate Freight Supplies Ltd", supplier_addr:["Unit 4, Harbour Road","Felixstowe IP11 3QA"],
-      customer_name:"Eastline Distribution", customer_addr:["18 Mill Lane","Leeds LS1 4AB"],
-      invoice_number:"INV-20417", invoice_date:"2026-11-12", due_date:"2026-12-12", po_number:"PO-88213", currency:"GBP",
+    { supplier_name:"Northgate Freight Supplies Ltd", supplier_addr:["2400 Harbor Avenue","Houston, TX 77002"],
+      customer_name:"Eastline Distribution", customer_addr:["5800 Commerce Parkway","Dallas, TX 75201"],
+      invoice_number:"INV-20417", invoice_date:"2026-11-12", due_date:"2026-12-12", po_number:"PO-88213", currency:"USD",
       line_items:[{description:"Stretch wrap, 500 mm", quantity:24, unit_price:18.50, amount:444.00},{description:"Shipping labels 4×6 (box of 10,000)", quantity:1, unit_price:312.00, amount:312.00},{description:"Strapping kit", quantity:6, unit_price:41.00, amount:246.00}],
       subtotal:1002.00, tax:200.40, total:1202.40 },
-    { supplier_name:"Harbour Pallet Co.", supplier_addr:["Dock Street Yard 2","Hull HU1 2DQ"],
-      customer_name:"Eastline Distribution", customer_addr:["18 Mill Lane","Leeds LS1 4AB"],
-      invoice_number:"HPC-5531", invoice_date:"2026-11-18", due_date:"2026-12-18", po_number:null, currency:"GBP",
+    { supplier_name:"Harbour Pallet Co.", supplier_addr:["1250 Market Street","Chicago, IL 60607"],
+      customer_name:"Eastline Distribution", customer_addr:["5800 Commerce Parkway","Dallas, TX 75201"],
+      invoice_number:"HPC-5531", invoice_date:"2026-11-18", due_date:"2026-12-18", po_number:null, currency:"USD",
       line_items:[{description:"EUR pallets, reconditioned", quantity:120, unit_price:9.75, amount:1170.00},{description:"Pallet collars", quantity:60, unit_price:6.20, amount:372.00}],
       subtotal:1542.00, tax:308.40, total:1850.40 },
-    { supplier_name:"Swiftline Couriers", supplier_addr:["Gateway Park, Bay 9","Doncaster DN4 5JP"],
-      customer_name:"Eastline Distribution", customer_addr:["18 Mill Lane","Leeds LS1 4AB"],
-      invoice_number:"SWC-00982", invoice_date:"2026-11-20", due_date:"2026-11-05", po_number:"PO-88240", currency:"GBP",
+    { supplier_name:"Swiftline Couriers", supplier_addr:["900 Airport Boulevard","Atlanta, GA 30320"],
+      customer_name:"Eastline Distribution", customer_addr:["5800 Commerce Parkway","Dallas, TX 75201"],
+      invoice_number:"SWC-00982", invoice_date:"2026-11-20", due_date:"2026-12-20", po_number:"PO-88240", currency:"USD",
       line_items:[{description:"Next-day pallet delivery", quantity:14, unit_price:62.00, amount:868.00},{description:"Tail-lift surcharge", quantity:14, unit_price:8.50, amount:119.00},{description:"Fuel surcharge", quantity:1, unit_price:54.30, amount:54.30}],
       subtotal:1086.30, tax:217.26, total:1303.56 }
   ];
-  const money = n => "£" + Number(n).toLocaleString("en-GB", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const money = n => "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
   const ukDate = iso => { const [y,m,d] = iso.split("-").map(Number); return String(d).padStart(2,"0") + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1] + " " + y; };
 
   function drawInvoice(inv){
@@ -355,7 +371,7 @@ button.primary,.btn-primary,.nav-link.active{background:var(--brand-gradient)!im
     inv.line_items.forEach(li => { y += 64; x.textAlign = "left"; x.fillText(li.description, 100, y); x.textAlign = "right"; x.fillText(String(li.quantity), 760, y); x.fillText(money(li.unit_price), 930, y); x.fillText(money(li.amount), 1100, y);
       x.strokeStyle = "#EEF2FA"; x.beginPath(); x.moveTo(80, y+24); x.lineTo(1120, y+24); x.stroke(); });
     y += 110; x.textAlign = "right";
-    [["Subtotal", money(inv.subtotal), "400"],["VAT (20%)", money(inv.tax), "400"],["Total due", money(inv.total), "800"]].forEach(([k,v,w],i) => {
+    [["Subtotal", money(inv.subtotal), "400"],["Sales tax", money(inv.tax), "400"],["Total due", money(inv.total), "800"]].forEach(([k,v,w],i) => {
       x.font = w + " " + (i === 2 ? 30 : 24) + "px " + F; x.fillStyle = i === 2 ? "#14203A" : "#4A5678"; x.fillText(k, 900, y + i*48); x.fillStyle = "#14203A"; x.fillText(v, 1100, y + i*48); });
     x.textAlign = "left"; x.font = "400 20px " + F; x.fillStyle = "#7A869E";
     x.fillText("Payment by bank transfer within terms. Synthetic sample invoice for demonstration only.", 80, 1420);
@@ -365,7 +381,7 @@ button.primary,.btn-primary,.nav-link.active{background:var(--brand-gradient)!im
     return [inv.supplier_name, ...inv.supplier_addr, "INVOICE", "Invoice no. " + inv.invoice_number, "Invoice date " + ukDate(inv.invoice_date), "Due date " + ukDate(inv.due_date), "PO number " + (inv.po_number || ""),
       "BILL TO", inv.customer_name, ...inv.customer_addr, "Description | Qty | Unit price | Amount",
       ...inv.line_items.map(l => l.description + " | " + l.quantity + " | " + money(l.unit_price) + " | " + money(l.amount)),
-      "Subtotal " + money(inv.subtotal), "VAT (20%) " + money(inv.tax), "Total due " + money(inv.total)].join("\n");
+      "Subtotal " + money(inv.subtotal), "Sales tax " + money(inv.tax), "Total due " + money(inv.total)].join("\n");
   }
 
   // ---------- State ----------
